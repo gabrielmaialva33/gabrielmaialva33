@@ -368,33 +368,22 @@ const engineeringPrinciples = [
 </div>
 
 <!--START_SECTION:waka-->
-![Code Time](http://img.shields.io/badge/Code%20Time-8%2C573%20hrs%2028%20mins-blue?style=flat-square)
-
-📊 **This Week I Spent My Time On** 
-
-```text
-💬 Programming Languages: 
-Markdown                 22 hrs 34 mins      ██████████░░░░░░░░░░░░░░░   41.98 % 
-TypeScript               9 hrs 23 mins       ████░░░░░░░░░░░░░░░░░░░░░   17.46 % 
-Other                    9 hrs 6 mins        ████░░░░░░░░░░░░░░░░░░░░░   16.95 % 
-Python                   2 hrs 41 mins       █░░░░░░░░░░░░░░░░░░░░░░░░   05.02 % 
-Svelte                   1 hr 46 mins        █░░░░░░░░░░░░░░░░░░░░░░░░   03.29 % 
-```
+![Code Time](http://img.shields.io/badge/Code%20Time-8%2C817%20hrs%2038%20mins-blue?style=flat-square)
 
 **I Mostly Code in TypeScript** 
 
 ```text
-TypeScript               80 repos            ███████████░░░░░░░░░░░░░░   42.78 % 
-Elixir                   13 repos            ██░░░░░░░░░░░░░░░░░░░░░░░   06.95 % 
-Rust                     8 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   04.28 % 
-HTML                     4 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   02.14 % 
-Lua                      1 repo              ░░░░░░░░░░░░░░░░░░░░░░░░░   00.53 % 
+TypeScript               99 repos            ████████████░░░░░░░░░░░░░   46.48 % 
+Rust                     10 repos            █░░░░░░░░░░░░░░░░░░░░░░░░   04.69 % 
+Dart                     7 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   03.29 % 
+HTML                     5 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   02.35 % 
+Lua                      1 repo              ░░░░░░░░░░░░░░░░░░░░░░░░░   00.47 % 
 ```
 
 
 
 
- Last Updated on 01/11/2026 10:40:04 UTC
+ Last Updated on 28/12/2026 15:40:10 UTC
 <!--END_SECTION:waka-->
 
 ---
