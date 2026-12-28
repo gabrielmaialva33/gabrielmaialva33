@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Render the profile header and activity cards into profile/.
 
+The activity card's alt text in README.md is rewritten with the same numbers,
+because screen readers cannot see inside an <img>.
+
 Each card is written twice, one file per theme, and the README picks one with
 <picture>. A prefers-color-scheme query inside the SVG would follow the OS
 instead of the theme selected on GitHub.
@@ -13,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import sys
 import urllib.request
 from datetime import date
@@ -20,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "profile"
+README = ROOT / "README.md"
 LOGIN = os.environ.get("PROFILE_LOGIN", "gabrielmaialva33")
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 
@@ -32,12 +37,12 @@ RED, GREEN, OVERLAP, CAT = "#d9261c", "#6fd01f", "#e8591c", "#0c0b0b"
 THEMES = {
     "dark": {
         "sticker": "#f1eeea", "edge": "#f1eeea", "blood": "#e5281d", "name": "#83dc33",
-        "title": "#f1eeea", "text": "#b3aca7", "bar": "#e5281d", "peak": "#83dc33",
+        "title": "#f1eeea", "text": "#b3aca7", "bar": "#e5281d", "flash": "#ff8a7d", "peak": "#83dc33",
         "axis": "#3d3836", "muted": "#9a928d",
     },
     "light": {
         "sticker": "#ffffff", "edge": "#cfc9c4", "blood": "#c21a12", "name": "#39730a",
-        "title": "#1a1716", "text": "#4f4845", "bar": "#c9211a", "peak": "#4c930f",
+        "title": "#1a1716", "text": "#4f4845", "bar": "#c9211a", "flash": "#7a0f0a", "peak": "#4c930f",
         "axis": "#d6d0cc", "muted": "#6b635f",
     },
 }
@@ -51,27 +56,32 @@ query($login: String!, $external: String!) {
         weeks { contributionDays { date contributionCount } }
       }
     }
-    repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC,
-                 orderBy: {field: STARGAZERS, direction: DESC}) {
-      nodes { stargazerCount }
-    }
   }
   search(query: $external, type: ISSUE) { issueCount }
 }
 """
 
 
-def fetch() -> dict:
+REPOSITORIES = """
+query($login: String!, $cursor: String) {
+  user(login: $login) {
+    repositories(first: 100, after: $cursor, ownerAffiliations: OWNER, isFork: false,
+                 privacy: PUBLIC, orderBy: {field: CREATED_AT, direction: ASC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes { stargazerCount }
+    }
+  }
+}
+"""
+
+
+def graphql(query: str, variables: dict) -> dict:
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
         sys.exit("GITHUB_TOKEN is required.")
-    variables = {
-        "login": LOGIN,
-        "external": f"author:{LOGIN} is:pr is:merged is:public -user:{LOGIN}",
-    }
     request = urllib.request.Request(
         "https://api.github.com/graphql",
-        data=json.dumps({"query": QUERY, "variables": variables}).encode(),
+        data=json.dumps({"query": query, "variables": variables}).encode(),
         headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-cards"},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -79,9 +89,26 @@ def fetch() -> dict:
     # Never publish a card built from a partial answer.
     if payload.get("errors"):
         sys.exit(f"GitHub API error: {payload['errors']}")
+    return payload["data"]
 
-    user = payload["data"]["user"]
-    calendar = user["contributionsCollection"]["contributionCalendar"]
+
+def count_stars() -> int:
+    total, cursor = 0, None
+    while True:
+        data = graphql(REPOSITORIES, {"login": LOGIN, "cursor": cursor})
+        page = data["user"]["repositories"]
+        total += sum(repo["stargazerCount"] for repo in page["nodes"])
+        if not page["pageInfo"]["hasNextPage"]:
+            return total
+        cursor = page["pageInfo"]["endCursor"]
+
+
+def fetch() -> dict:
+    data = graphql(QUERY, {
+        "login": LOGIN,
+        "external": f"author:{LOGIN} is:pr is:merged is:public -user:{LOGIN}",
+    })
+    calendar = data["user"]["contributionsCollection"]["contributionCalendar"]
     return {
         "total": calendar["totalContributions"],
         "weeks": [
@@ -91,8 +118,8 @@ def fetch() -> dict:
             )
             for week in calendar["weeks"]
         ],
-        "stars": sum(repo["stargazerCount"] for repo in user["repositories"]["nodes"]),
-        "external": payload["data"]["search"]["issueCount"],
+        "stars": count_stars(),
+        "external": data["search"]["issueCount"],
     }
 
 
@@ -192,57 +219,85 @@ text{{font-family:{FONT}}}
 '''
 
 
+def describe(data: dict) -> str:
+    highest = max(count for _, count in data["weeks"])
+    return (
+        f"{data['total']:,} contributions in the last year, {data['external']:,} pull requests merged "
+        f"in other projects and {data['stars']:,} stars on my repositories. "
+        f"Bars show contributions per week; the busiest week had {highest:,}."
+    )
+
+
 def activity(t: dict, data: dict) -> str:
-    left, right, top, base = 24, 1176, 158, 268
+    left, right, top, base = 10, 830, 150, 262
     weeks = data["weeks"]
     step = (right - left) / len(weeks)
-    highest = max(count for _, count in weeks) or 1
+    highest = max(count for _, count in weeks)
     peak = max(range(len(weeks)), key=lambda i: weeks[i][1])
 
     bars, months, previous = [], [], None
     for index, (start, count) in enumerate(weeks):
         x = left + index * step
-        width = step - 4
-        height = max(2.0, (base - top) * count / highest)
-        radius = min(4.0, height)
-        color = t["peak"] if index == peak else t["bar"]
-        bars.append(
-            f'<path class="bar" style="animation-delay:{index * 0.03:.2f}s,{2 + index * 0.07:.2f}s" d="M{x:.1f} {base}V{base - height + radius:.1f}q0 -{radius:.1f} {radius:.1f} -{radius:.1f}'
-            f'h{width - 2 * radius:.1f}q{radius:.1f} 0 {radius:.1f} {radius:.1f}V{base}Z" fill="{color}"/>'
-        )
-        # Skip a label that would collide with the previous one or the edge.
-        if start.month != previous and start.day <= 7 and x < right - 40:
-            months.append(f'<text x="{x:.1f}" y="294" font-size="17" fill="{t["muted"]}">{start:%b}</text>')
+        if count:
+            width = step - 3
+            height = max(2.0, (base - top) * count / highest)
+            radius = min(3.0, height)
+            color = t["peak"] if index == peak else t["bar"]
+            bars.append(
+                f'<path class="bar" style="animation-delay:{index * 0.03:.2f}s,{2 + index * 0.07:.2f}s" '
+                f'd="M{x:.1f} {base}V{base - height + radius:.1f}q0 -{radius:.1f} {radius:.1f} -{radius:.1f}'
+                f'h{width - 2 * radius:.1f}q{radius:.1f} 0 {radius:.1f} {radius:.1f}V{base}Z" color="{color}" fill="currentColor"/>'
+            )
+        # Label only the first week of a month, away from the right edge.
+        if start.month != previous and start.day <= 7 and x < right - 36:
+            months.append(f'<text x="{x:.1f}" y="288" font-size="19" fill="{t["muted"]}">{start:%b}</text>')
         previous = start.month
 
-    peak_x = min(max(left + peak * step + step / 2, left + 110), right - 110)
+    peak_x = min(max(left + peak * step + step / 2, left + 100), right - 100)
+    peak_label = (
+        f'<text x="{peak_x:.1f}" y="{top - 12}" font-size="19" text-anchor="middle" fill="{t["text"]}">'
+        f"Busiest week: {highest:,}</text>"
+        if highest else ""
+    )
     figures = "".join(
-        f'<text x="{x}" y="58" font-size="46" font-weight="700" letter-spacing="-1" fill="{t["title"]}">{value:,}</text>'
-        f'<text x="{x}" y="88" font-size="20" fill="{t["text"]}">{label}</text>'
+        f'<text x="{x}" y="46" font-size="44" font-weight="700" letter-spacing="-1" fill="{t["title"]}">{value:,}</text>'
+        f'<text x="{x}" y="76" font-size="21" fill="{t["text"]}">{label}</text>'
         for x, value, label in (
-            (24, data["total"], "contributions in the last year"),
-            (430, data["external"], "pull requests merged in other projects"),
-            (900, data["stars"], "stars on my repositories"),
+            (left, data["total"], "contributions in a year"),
+            (285, data["external"], "PRs merged in other projects"),
+            (610, data["stars"], "stars on my repos"),
         )
     )
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 324" role="img" aria-labelledby="t d">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 312" role="img" aria-labelledby="t d">
 <title id="t">GitHub activity of {LOGIN}</title>
-<desc id="d">{data["total"]:,} contributions in the last year, {data["external"]:,} pull requests merged in other projects and {data["stars"]:,} stars. Bars show contributions per week, with a peak of {highest:,}.</desc>
+<desc id="d">{describe(data)}</desc>
 <style>
 text{{font-family:{FONT}}}
 @media (prefers-reduced-motion:no-preference){{
 .bar{{transform-origin:0 {base}px;animation:grow .7s cubic-bezier(.2,.8,.2,1) backwards,wave 7s ease-in-out infinite}}
 }}
 @keyframes grow{{from{{transform:scaleY(0)}}}}
-@keyframes wave{{0%,16%,100%{{opacity:1}}8%{{opacity:.4}}}}
+@keyframes wave{{0%,16%,100%{{fill:currentColor}}8%{{fill:{t["flash"]}}}}}
 </style>
 {figures}
-<text x="{peak_x:.1f}" y="{top - 12}" font-size="17" text-anchor="middle" fill="{t["text"]}">Busiest week: {highest:,}</text>
+{peak_label}
 {"".join(bars)}
 <path d="M{left} {base}.5H{right}" stroke="{t["axis"]}"/>
 {"".join(months)}
 </svg>
 '''
+
+
+def update_readme(data: dict) -> None:
+    text = README.read_text(encoding="utf-8")
+    text, count = re.subn(
+        r'(<img src="\./profile/activity-light\.svg"[^>]*\balt=")[^"]*',
+        lambda match: match[1] + describe(data),
+        text,
+    )
+    if count != 1:
+        sys.exit("README.md must embed the activity card exactly once.")
+    README.write_text(text, encoding="utf-8")
 
 
 def main() -> None:
@@ -251,6 +306,7 @@ def main() -> None:
     for name, theme in THEMES.items():
         (OUTPUT / f"header-{name}.svg").write_text(header(theme), encoding="utf-8")
         (OUTPUT / f"activity-{name}.svg").write_text(activity(theme, data), encoding="utf-8")
+    update_readme(data)
     print(f"Rendered cards: {data['total']} contributions, {data['external']} external PRs, {data['stars']} stars.")
 
 
