@@ -12,6 +12,9 @@ README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 EXPECTED_TELEGRAM_URL = "https://t.me/sr_mrootx"
 EXPECTED_3D_ASSETS = {"profile-night-rainbow.svg"}
+EXPECTED_CARDS = {
+    f"{card}-{theme}.svg" for card in ("header", "activity") for theme in ("dark", "light")
+}
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 
 errors: list[str] = []
@@ -36,14 +39,15 @@ if readme.count("<!--START_SECTION:waka-->") != 1:
 if readme.count("<!--END_SECTION:waka-->") != 1:
     report("README.md must contain exactly one WakaTime end marker.")
 
-if len(readme.splitlines()) > 520:
-    report("README.md exceeded the 520-line maintainability budget.")
+if len(readme.splitlines()) > 250:
+    report("README.md exceeded the 250-line maintainability budget.")
 
 image_sources = re.findall(r'<img\b[^>]*\bsrc=["\']([^"\']+)', readme, re.IGNORECASE)
+image_sources.extend(re.findall(r'<source\b[^>]*\bsrcset=["\']([^"\']+)', readme, re.IGNORECASE))
 image_sources.extend(re.findall(r"!\[[^\]]*\]\(([^)\s]+)", readme))
 
-if len(image_sources) > 50:
-    report(f"README.md contains {len(image_sources)} images; the limit is 50.")
+if len(image_sources) > 25:
+    report(f"README.md contains {len(image_sources)} images; the limit is 25.")
 
 for source in image_sources:
     if not source.startswith(("./", "../")):
@@ -88,6 +92,13 @@ if actual_3d_assets != EXPECTED_3D_ASSETS:
         f"Expected {sorted(EXPECTED_3D_ASSETS)}, found {sorted(actual_3d_assets)}."
     )
 
+actual_cards = {path.name for path in (ROOT / "profile").glob("*.svg")}
+if actual_cards != EXPECTED_CARDS:
+    report(f"profile/ must hold {sorted(EXPECTED_CARDS)}, found {sorted(actual_cards)}.")
+for card in EXPECTED_CARDS:
+    if f"./profile/{card}" not in readme:
+        report(f"README.md does not use profile/{card}.")
+
 if (ROOT / "assets").exists():
     report("The unused assets/ directory should not be tracked.")
 
@@ -112,10 +123,12 @@ for workflow in workflow_files:
 profile_workflow = read_text(WORKFLOWS / "profile-3d.yml")
 snake_workflow = read_text(WORKFLOWS / "snake.yml")
 stats_workflow = read_text(WORKFLOWS / "update-stats.yml")
+cards_workflow = read_text(WORKFLOWS / "cards.yml")
 
 for name, content in (
     ("profile-3d.yml", profile_workflow),
     ("snake.yml", snake_workflow),
+    ("cards.yml", cards_workflow),
 ):
     if "secrets.GH_TOKEN" in content:
         report(f"{name} must use the workflow-scoped GitHub token, not the personal token.")
