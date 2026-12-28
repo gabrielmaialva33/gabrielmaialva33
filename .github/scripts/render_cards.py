@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Render the profile header and activity cards into profile/.
+"""Render the profile cards into profile/.
 
-The activity card's alt text in README.md is rewritten with the same numbers,
-because screen readers cannot see inside an <img>.
+    render_cards.py             header and activity, from the GitHub API
+    render_cards.py languages   weekly languages, from the WakaTime API
 
 Each card is written twice, one file per theme, and the README picks one with
 <picture>. A prefers-color-scheme query inside the SVG would follow the OS
-instead of the theme selected on GitHub.
+instead of the theme selected on GitHub. The alt text in README.md is rewritten
+with the same numbers, because screen readers cannot see inside an <img>.
 
-Only the standard library is used. GITHUB_TOKEN needs read access to public data.
+Only the standard library is used. GITHUB_TOKEN needs read access to public
+data. WAKATIME_TOKEN is a personal OAuth token from https://wakatime.com/oauth;
+WakaTime API keys can no longer read stats.
 """
 
 from __future__ import annotations
@@ -18,9 +21,12 @@ import os
 import random
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "profile"
@@ -288,16 +294,140 @@ text{{font-family:{FONT}}}
 '''
 
 
-def update_readme(data: dict) -> None:
+WAKATIME = os.environ.get("WAKATIME_URL", "https://wakatime.com/api/v1/users/current/stats")
+# Tracked time that says nothing about a language.
+UNKNOWN_LANGUAGES = {"Other", "Text"}
+
+
+def wakatime(period: str, attempts: int = 12, delay: float = 15) -> dict | None:
+    """Return the stats of a period, or None if WakaTime is not ready or is down."""
+    token = os.environ.get("WAKATIME_TOKEN")
+    if not token:
+        sys.exit("WAKATIME_TOKEN is required.")
+    request = urllib.request.Request(
+        f"{WAKATIME}/{period}",
+        headers={"Authorization": f"Bearer {token}", "User-Agent": "profile-cards"},
+    )
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(delay)
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                # 202 means the stats are still being computed.
+                if response.status == 200:
+                    return json.load(response)["data"]
+                reason = f"HTTP {response.status}"
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 403):
+                sys.exit(
+                    "::error::WakaTime rejected the token. Create one at https://wakatime.com/oauth "
+                    "and save it as the WAKATIME_API_KEY secret."
+                )
+            reason = f"HTTP {error.code}"
+        except OSError as error:
+            reason = str(error)
+        print(f"{period}: {reason} (attempt {attempt + 1}/{attempts})")
+    return None
+
+
+def duration(seconds: float) -> str:
+    hours, minutes = divmod(round(seconds / 60), 60)
+    return f"{hours}h {minutes:02d}m" if hours else f"{minutes}m"
+
+
+def summarize(week: dict, all_time: dict) -> dict:
+    known = [
+        (item["name"], item["total_seconds"])
+        for item in week["languages"]
+        if item["name"] not in UNKNOWN_LANGUAGES and item["total_seconds"] >= 60
+    ]
+    total = sum(item["total_seconds"] for item in week["languages"])
+    return {
+        "hours": int(all_time["total_seconds"] // 3600),
+        "week": total,
+        "unknown": total - sum(seconds for _, seconds in known),
+        "languages": sorted(known, key=lambda item: item[1], reverse=True)[:6],
+    }
+
+
+def describe_languages(data: dict) -> str:
+    listed = ", ".join(f"{name} {duration(seconds)}" for name, seconds in data["languages"])
+    return (
+        f"{data['hours']:,} hours tracked with WakaTime, {duration(data['week'])} in the last 7 days. "
+        f"Top languages in the last 7 days: {listed or 'none'}."
+    )
+
+
+def languages(t: dict, data: dict) -> str:
+    left, bar, right, top, row = 10, 190, 720, 122, 34
+    highest = max((seconds for _, seconds in data["languages"]), default=1)
+    rows = "".join(
+        f'<text x="{left}" y="{top + i * row + 15}" font-size="20" fill="{t["title"]}">{escape(name[:16])}</text>'
+        f'<rect class="bar" style="animation-delay:{i * 0.12:.2f}s,{2 + i * 0.35:.2f}s" x="{bar}" y="{top + i * row}" '
+        f'width="{max(4, (right - bar) * seconds / highest):.1f}" height="18" rx="3" '
+        f'color="{t["bar"] if i else t["peak"]}" fill="currentColor"/>'
+        f'<text x="830" y="{top + i * row + 15}" font-size="20" text-anchor="end" fill="{t["text"]}">{duration(seconds)}</text>'
+        for i, (name, seconds) in enumerate(data["languages"])
+    ) or f'<text x="{left}" y="{top + 15}" font-size="20" fill="{t["text"]}">No language tracked in the last 7 days</text>'
+    end = top + max(1, len(data["languages"])) * row
+    note = (
+        f'<text x="{left}" y="{end + 18}" font-size="17" fill="{t["muted"]}">'
+        f'{duration(data["unknown"])} more had no language detected</text>'
+        if data["unknown"] >= 60 else ""
+    )
+    figures = "".join(
+        f'<text x="{x}" y="46" font-size="44" font-weight="700" letter-spacing="-1" fill="{t["title"]}">{value}</text>'
+        f'<text x="{x}" y="76" font-size="21" fill="{t["text"]}">{label}</text>'
+        for x, value, label in (
+            (left, f'{data["hours"]:,}', "hours on WakaTime"),
+            (285, duration(data["week"]), "in the last 7 days"),
+        )
+    )
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 {end + 42}" role="img" aria-labelledby="t d">
+<title id="t">Languages in the last 7 days</title>
+<desc id="d">{escape(describe_languages(data))}</desc>
+<style>
+text{{font-family:{FONT}}}
+@media (prefers-reduced-motion:no-preference){{
+.bar{{transform-origin:{bar}px 0;animation:grow .8s cubic-bezier(.2,.8,.2,1) backwards,wave 7s ease-in-out infinite}}
+}}
+@keyframes grow{{from{{transform:scaleX(0)}}}}
+@keyframes wave{{0%,16%,100%{{fill:currentColor}}8%{{fill:{t["flash"]}}}}}
+</style>
+{figures}
+{rows}
+{note}
+</svg>
+'''
+
+
+def update_readme(card: str, description: str) -> None:
     text = README.read_text(encoding="utf-8")
+    alt = escape(description, {'"': "&quot;"})
     text, count = re.subn(
-        r'(<img src="\./profile/activity-light\.svg"[^>]*\balt=")[^"]*',
-        lambda match: match[1] + describe(data),
+        rf'(<img src="\./profile/{card}-light\.svg"[^>]*\balt=")[^"]*',
+        lambda match: match[1] + alt,
         text,
     )
     if count != 1:
-        sys.exit("README.md must embed the activity card exactly once.")
+        sys.exit(f"README.md must embed the {card} card exactly once.")
     README.write_text(text, encoding="utf-8")
+
+
+def write_languages(data: dict) -> None:
+    for name, theme in THEMES.items():
+        (OUTPUT / f"languages-{name}.svg").write_text(languages(theme, data), encoding="utf-8")
+    update_readme("languages", describe_languages(data))
+
+
+def render_languages() -> None:
+    week, all_time = wakatime("last_7_days"), wakatime("all_time")
+    if week is None or all_time is None:
+        print("::warning::WakaTime stats are not ready. The languages card was left unchanged.")
+        return
+    data = summarize(week, all_time)
+    write_languages(data)
+    print(f"Rendered languages: {len(data['languages'])} shown, {data['hours']} hours in total.")
 
 
 def main() -> None:
@@ -306,9 +436,12 @@ def main() -> None:
     for name, theme in THEMES.items():
         (OUTPUT / f"header-{name}.svg").write_text(header(theme), encoding="utf-8")
         (OUTPUT / f"activity-{name}.svg").write_text(activity(theme, data), encoding="utf-8")
-    update_readme(data)
+    update_readme("activity", describe(data))
     print(f"Rendered cards: {data['total']} contributions, {data['external']} external PRs, {data['stars']} stars.")
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["languages"]:
+        render_languages()
+    else:
+        main()
