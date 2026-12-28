@@ -114,6 +114,17 @@ I also send fixes to other people's projects, lately [eulix](https://github.com/
 <!--START_SECTION:waka-->
 ![Code Time](http://img.shields.io/badge/Code%20Time-8%2C817%20hrs%2038%20mins-blue?style=flat-square)
 
+📊 **This Week I Spent My Time On** 
+
+```text
+💬 Programming Languages: 
+Other                    23 hrs 12 mins      ███████████████░░░░░░░░░░   60.07 % 
+Markdown                 4 hrs 1 min         ███░░░░░░░░░░░░░░░░░░░░░░   10.40 % 
+Rust                     3 hrs 9 mins        ██░░░░░░░░░░░░░░░░░░░░░░░   08.16 % 
+Text                     1 hr 43 mins        █░░░░░░░░░░░░░░░░░░░░░░░░   04.47 % 
+C++                      1 hr 25 mins        █░░░░░░░░░░░░░░░░░░░░░░░░   03.68 % 
+```
+
 **I Mostly Code in TypeScript** 
 
 ```text
@@ -127,7 +138,7 @@ Lua                      1 repo              ░░░░░░░░░░░�
 
 
 
- Last Updated on 28/12/2026 15:40:10 UTC
+ Last Updated on 28/12/2026 16:01:40 UTC
 <!--END_SECTION:waka-->
 
 <details>
