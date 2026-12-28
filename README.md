@@ -5,7 +5,7 @@
 
 I'm Gabriel, a senior software developer at **dr.consulta** in São Paulo, Brazil. I build healthcare backends and MCP integrations at work. In my own time I write tools for coding agents, take hardware apart and teach old CRTs new tricks.
 
-**[Email](mailto:gabrielmaialva33@gmail.com)** · **[LinkedIn](https://www.linkedin.com/in/gabriel-maia-183984239)** · **[Telegram](https://t.me/sr_mrootx)** · Open to collaboration
+**[Email](mailto:gabrielmaialva33@gmail.com)** · **[LinkedIn](https://www.linkedin.com/in/gabriel-maia-183984239)** · **[Telegram](https://t.me/mrootx)** · Open to collaboration
 
 ## 🚀 Projects
 

@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
-EXPECTED_TELEGRAM_URL = "https://t.me/sr_mrootx"
+EXPECTED_TELEGRAM_URL = "https://t.me/mrootx"
 EXPECTED_3D_ASSETS = {"profile-night-rainbow.svg"}
 EXPECTED_CARDS = {
     f"{card}-{theme}.svg" for card in ("header", "activity", "languages") for theme in ("dark", "light")
@@ -75,7 +75,7 @@ for forbidden in (
     "Input Tokens",
     "AI-written",
     "sr__mrootx",
-    "https://t.me/mrootx",
+    "sr_mrootx",
 ):
     if forbidden in readme:
         report(f"README.md contains forbidden or stale content: {forbidden!r}.")
