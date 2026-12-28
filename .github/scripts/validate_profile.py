@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import sys
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -95,9 +96,18 @@ if actual_3d_assets != EXPECTED_3D_ASSETS:
 actual_cards = {path.name for path in (ROOT / "profile").glob("*.svg")}
 if actual_cards != EXPECTED_CARDS:
     report(f"profile/ must hold {sorted(EXPECTED_CARDS)}, found {sorted(actual_cards)}.")
-for card in EXPECTED_CARDS:
-    if f"./profile/{card}" not in readme:
-        report(f"README.md does not use profile/{card}.")
+for name in sorted(EXPECTED_CARDS & actual_cards):
+    try:
+        ElementTree.parse(ROOT / "profile" / name)
+    except ElementTree.ParseError as exc:
+        report(f"profile/{name} is not valid XML: {exc}")
+for card in ("header", "activity"):
+    pair = (
+        r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="\./profile/'
+        + card + r'-dark\.svg" />\s*<img src="\./profile/' + card + r'-light\.svg"[^>]*\balt="[^"]+'
+    )
+    if len(re.findall(pair, readme)) != 1:
+        report(f"README.md must embed the {card} card once, dark in <source> and light in <img>.")
 
 if (ROOT / "assets").exists():
     report("The unused assets/ directory should not be tracked.")
@@ -132,6 +142,9 @@ for name, content in (
 ):
     if "secrets.GH_TOKEN" in content:
         report(f"{name} must use the workflow-scoped GitHub token, not the personal token.")
+
+if "GITHUB_TOKEN: ${{ github.token }}" not in cards_workflow:
+    report("cards.yml must pass the workflow-scoped token to the renderer.")
 
 for required_setting in (
     'PUSH_TOKEN: ${{ github.token }}',
