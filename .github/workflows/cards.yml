@@ -23,7 +23,7 @@ jobs:
   render:
     name: Render the header and activity cards
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
 
     steps:
       - name: Checkout profile repository
@@ -37,6 +37,15 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           PROFILE_LOGIN: ${{ github.repository_owner }}
         run: python3 .github/scripts/render_cards.py
+
+      # A rejected WakaTime token must not hold back the GitHub cards. The last
+      # step reports it after they are published.
+      - name: Render the languages card
+        id: languages
+        continue-on-error: true
+        env:
+          WAKATIME_TOKEN: ${{ secrets.WAKATIME_API_KEY }}
+        run: python3 .github/scripts/render_cards.py languages
 
       # Pushes made with github.token do not start the validation workflow.
       - name: Validate before publishing
@@ -57,3 +66,9 @@ jobs:
           git commit -m "chore(profile): refresh profile cards"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Report a WakaTime failure
+        if: steps.languages.outcome == 'failure'
+        run: |
+          echo "::error::The languages card was not refreshed. See the 'Render the languages card' step."
+          exit 1
