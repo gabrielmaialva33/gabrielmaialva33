@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 266" role="img" aria-labelledby="t d">
+<title id="t">Languages in the last 7 days</title>
+<desc id="d">8,817 hours tracked with WakaTime, 38h 37m in the last 7 days. Top languages in the last 7 days: Markdown 4h 01m, Rust 3h 09m, C++ 1h 25m.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}
+@media (prefers-reduced-motion:no-preference){
+.bar{transform-origin:190px 0;animation:grow .8s cubic-bezier(.2,.8,.2,1) backwards,wave 7s ease-in-out infinite}
+}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes wave{0%,16%,100%{fill:currentColor}8%{fill:#ff8a7d}}
+</style>
+<text x="10" y="46" font-size="44" font-weight="700" letter-spacing="-1" fill="#f1eeea">8,817</text><text x="10" y="76" font-size="21" fill="#b3aca7">hours on WakaTime</text><text x="285" y="46" font-size="44" font-weight="700" letter-spacing="-1" fill="#f1eeea">38h 37m</text><text x="285" y="76" font-size="21" fill="#b3aca7">in the last 7 days</text>
+<text x="10" y="137" font-size="20" fill="#f1eeea">Markdown</text><rect class="bar" style="animation-delay:0.00s,2.00s" x="190" y="122" width="530.0" height="18" rx="3" color="#83dc33" fill="currentColor"/><text x="830" y="137" font-size="20" text-anchor="end" fill="#b3aca7">4h 01m</text><text x="10" y="171" font-size="20" fill="#f1eeea">Rust</text><rect class="bar" style="animation-delay:0.12s,2.35s" x="190" y="156" width="415.6" height="18" rx="3" color="#e5281d" fill="currentColor"/><text x="830" y="171" font-size="20" text-anchor="end" fill="#b3aca7">3h 09m</text><text x="10" y="205" font-size="20" fill="#f1eeea">C++</text><rect class="bar" style="animation-delay:0.24s,2.70s" x="190" y="190" width="186.9" height="18" rx="3" color="#e5281d" fill="currentColor"/><text x="830" y="205" font-size="20" text-anchor="end" fill="#b3aca7">1h 25m</text>
+<text x="10" y="242" font-size="17" fill="#9a928d">24h 55m more had no language detected</text>
+</svg>

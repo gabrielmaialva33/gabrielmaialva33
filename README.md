@@ -111,35 +111,10 @@ I also send fixes to other people's projects, lately [eulix](https://github.com/
   <img src="./profile/activity-light.svg" width="100%" alt="20,030 contributions in the last year, 71 pull requests merged in other projects and 579 stars on my repositories. Bars show contributions per week; the busiest week had 1,264." />
 </picture>
 
-<!--START_SECTION:waka-->
-![Code Time](http://img.shields.io/badge/Code%20Time-8%2C817%20hrs%2038%20mins-blue?style=flat-square)
-
-📊 **This Week I Spent My Time On** 
-
-```text
-💬 Programming Languages: 
-Other                    23 hrs 12 mins      ███████████████░░░░░░░░░░   60.07 % 
-Markdown                 4 hrs 1 min         ███░░░░░░░░░░░░░░░░░░░░░░   10.40 % 
-Rust                     3 hrs 9 mins        ██░░░░░░░░░░░░░░░░░░░░░░░   08.16 % 
-Text                     1 hr 43 mins        █░░░░░░░░░░░░░░░░░░░░░░░░   04.47 % 
-C++                      1 hr 25 mins        █░░░░░░░░░░░░░░░░░░░░░░░░   03.68 % 
-```
-
-**I Mostly Code in TypeScript** 
-
-```text
-TypeScript               99 repos            ████████████░░░░░░░░░░░░░   46.48 % 
-Rust                     10 repos            █░░░░░░░░░░░░░░░░░░░░░░░░   04.69 % 
-Dart                     7 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   03.29 % 
-HTML                     5 repos             █░░░░░░░░░░░░░░░░░░░░░░░░   02.35 % 
-Lua                      1 repo              ░░░░░░░░░░░░░░░░░░░░░░░░░   00.47 % 
-```
-
-
-
-
- Last Updated on 28/12/2026 16:01:40 UTC
-<!--END_SECTION:waka-->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./profile/languages-dark.svg" />
+  <img src="./profile/languages-light.svg" width="100%" alt="8,817 hours tracked with WakaTime, 38h 37m in the last 7 days. Top languages in the last 7 days: Markdown 4h 01m, Rust 3h 09m, C++ 1h 25m." />
+</picture>
 
 <details>
 <summary><b>🎮 3D calendar and 🐍 contribution snake</b></summary>
