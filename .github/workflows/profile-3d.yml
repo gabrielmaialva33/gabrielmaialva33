@@ -22,6 +22,9 @@ jobs:
     steps:
       - name: Checkout profile repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A queued run would otherwise check out the commit that triggered it.
+          ref: ${{ github.ref_name }}
 
       - name: Generate contribution calendars
         uses: yoshi389111/github-profile-3d-contrib@7d95e7d4cdc028dd1e1cbd957d65f35efb12ae39 # v0.9.3
@@ -49,4 +52,5 @@ jobs:
           fi
 
           git commit -m "chore(profile): refresh 3D contributions"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
