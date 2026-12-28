@@ -108,7 +108,7 @@ I also send fixes to other people's projects, lately [eulix](https://github.com/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/activity-dark.svg" />
-  <img src="./profile/activity-light.svg" width="100%" alt="19,937 contributions in the last year, 71 pull requests merged in other projects and 579 stars on my repositories. Bars show contributions per week; the busiest week had 1,264." />
+  <img src="./profile/activity-light.svg" width="100%" alt="20,030 contributions in the last year, 71 pull requests merged in other projects and 579 stars on my repositories. Bars show contributions per week; the busiest week had 1,264." />
 </picture>
 
 <!--START_SECTION:waka-->
