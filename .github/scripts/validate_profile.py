@@ -14,7 +14,7 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 EXPECTED_TELEGRAM_URL = "https://t.me/sr_mrootx"
 EXPECTED_3D_ASSETS = {"profile-night-rainbow.svg"}
 EXPECTED_CARDS = {
-    f"{card}-{theme}.svg" for card in ("header", "activity") for theme in ("dark", "light")
+    f"{card}-{theme}.svg" for card in ("header", "activity", "languages") for theme in ("dark", "light")
 }
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 
@@ -34,11 +34,6 @@ def read_text(path: Path) -> str:
 
 
 readme = read_text(README)
-
-if readme.count("<!--START_SECTION:waka-->") != 1:
-    report("README.md must contain exactly one WakaTime start marker.")
-if readme.count("<!--END_SECTION:waka-->") != 1:
-    report("README.md must contain exactly one WakaTime end marker.")
 
 if len(readme.splitlines()) > 250:
     report("README.md exceeded the 250-line maintainability budget.")
@@ -101,7 +96,7 @@ for name in sorted(EXPECTED_CARDS & actual_cards):
         ElementTree.parse(ROOT / "profile" / name)
     except ElementTree.ParseError as exc:
         report(f"profile/{name} is not valid XML: {exc}")
-for card in ("header", "activity"):
+for card in ("header", "activity", "languages"):
     pair = (
         r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="\./profile/'
         + card + r'-dark\.svg" />\s*<img src="\./profile/' + card + r'-light\.svg"[^>]*\balt="[^"]+'
@@ -132,7 +127,6 @@ for workflow in workflow_files:
 
 profile_workflow = read_text(WORKFLOWS / "profile-3d.yml")
 snake_workflow = read_text(WORKFLOWS / "snake.yml")
-stats_workflow = read_text(WORKFLOWS / "update-stats.yml")
 cards_workflow = read_text(WORKFLOWS / "cards.yml")
 
 for name, content in (
@@ -145,16 +139,6 @@ for name, content in (
 
 if "GITHUB_TOKEN: ${{ github.token }}" not in cards_workflow:
     report("cards.yml must pass the workflow-scoped token to the renderer.")
-
-for required_setting in (
-    'PUSH_TOKEN: ${{ github.token }}',
-    'SHOW_AI_CODE_TIME: "False"',
-    'SHOW_AI_CODING: "False"',
-    'SHOW_LINES_OF_CODE: "False"',
-    'SHOW_EDITORS: "False"',
-):
-    if required_setting not in stats_workflow:
-        report(f"update-stats.yml is missing required hardening setting: {required_setting}")
 
 if errors:
     print("Profile validation failed:", file=sys.stderr)
