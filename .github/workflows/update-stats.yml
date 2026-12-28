@@ -20,9 +20,50 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      # WakaTime answers 202 while it is still computing the stats. The action
+      # does not retry: it drops the weekly block and publishes the rest. Wait
+      # here, and keep the current README when the stats never become ready.
+      - name: Wait for the WakaTime stats
+        id: wakatime
+        shell: bash
+        env:
+          # A personal OAuth token from https://wakatime.com/oauth. API keys can
+          # no longer read stats.
+          WAKATIME_TOKEN: ${{ secrets.WAKATIME_API_KEY }}
+          API_URL: https://wakatime.com/api/v1/users/current/stats
+          ATTEMPTS: "12"
+          DELAY: "15"
+        run: |
+          for range in last_7_days all_time; do
+            for ((attempt = 1; ; attempt++)); do
+              status=$(curl --silent --output /dev/null --max-time 30 \
+                --write-out '%{http_code}' \
+                --header "Authorization: Bearer ${WAKATIME_TOKEN}" \
+                "${API_URL}/${range}") || status=000
+              echo "${range}: HTTP ${status} (attempt ${attempt}/${ATTEMPTS})"
+
+              case "${status}" in
+                200) break ;;
+                401 | 403)
+                  echo "::error::WakaTime rejected the token. Create one at https://wakatime.com/oauth and save it as the WAKATIME_API_KEY secret."
+                  exit 1
+                  ;;
+              esac
+
+              if ((attempt >= ATTEMPTS)); then
+                echo "::warning::WakaTime stats are not ready. The README was left unchanged."
+                echo "ready=false" >> "${GITHUB_OUTPUT}"
+                exit 0
+              fi
+              sleep "${DELAY}"
+            done
+          done
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+
       # The action revision is pinned. Its upstream Docker image is still
       # tag-based, so updates must continue to be reviewed carefully.
       - name: Update development metrics
+        if: steps.wakatime.outputs.ready == 'true'
         uses: anmol098/waka-readme-stats@4db28e08bfd8bac570125799fe1cfdcb23a8c871 # master pinned 2026-08-22
         with:
           WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
