@@ -108,12 +108,12 @@ I also send fixes to other people's projects, lately [eulix](https://github.com/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/activity-dark.svg" />
-  <img src="./profile/activity-light.svg" width="100%" alt="21,010 contributions in the last year, 74 pull requests merged in other projects and 584 stars on my repositories. Bars show contributions per week; the busiest week had 1,391." />
+  <img src="./profile/activity-light.svg" width="100%" alt="21,471 contributions in the last year, 74 pull requests merged in other projects and 584 stars on my repositories. Bars show contributions per week; the busiest week had 1,852." />
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./profile/languages-dark.svg" />
-  <img src="./profile/languages-light.svg" width="100%" alt="8,834 hours tracked with WakaTime, 47h 20m in the last 7 days. Top languages in the last 7 days: TypeScript 3h 02m, Rust 2h 59m, Markdown 2h 39m, Bash 57m, TOML 47m, JSON 34m." />
+  <img src="./profile/languages-light.svg" width="100%" alt="8,834 hours tracked with WakaTime, 52h 21m in the last 7 days. Top languages in the last 7 days: TypeScript 4h 19m, Markdown 3h 06m, Rust 1h 26m, Bash 57m, TOML 47m, JSON 39m." />
 </picture>
 
 <details>
